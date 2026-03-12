@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prom-namespace-auth-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prom-namespace-auth-proxy
+  template:
+    metadata:
+      labels:
+        app: prom-namespace-auth-proxy
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: proxy
+          image: quay.io/christianvogt/prom-namespace-auth-proxy:latest
+          args:
+            - '-upstream=https://thanos-querier.openshift-monitoring.svc.cluster.local:9092'
+            - '-convert-post-to-get=true'
+          ports:
+            - containerPort: 8443
+              name: proxy
+              protocol: TCP
+            - containerPort: 8080
+              name: health
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/serving-certs
+              readOnly: true
+            # subPath is required: project only the service-ca.crt key to the specific
+            # file path without replacing the entire /etc/pki/ca-trust/extracted/pem/ directory.
+            - name: cabundle
+              mountPath: /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem
+              subPath: service-ca.crt
+              readOnly: true
+            - name: kube-root-ca
+              mountPath: /etc/kube-ca/ca.crt
+              subPath: ca.crt
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            secretName: prom-namespace-auth-proxy-tls
+        - name: cabundle
+          configMap:
+            name: prom-namespace-auth-proxy-cabundle
+        - name: kube-root-ca
+          configMap:
+            name: kube-root-ca.crt

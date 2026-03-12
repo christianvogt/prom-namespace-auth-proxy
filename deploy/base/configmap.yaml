@@ -1,0 +1,9 @@
+# CA bundle ConfigMap — OpenShift Service CA Operator injects service-ca.crt
+# into this ConfigMap via the inject-cabundle annotation.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prom-namespace-auth-proxy-cabundle
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"
+data: {}

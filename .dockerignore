@@ -1,0 +1,9 @@
+.git/
+bin/
+docs/
+deploy/
+hack/
+*.md
+.gitignore
+.dockerignore
+Makefile

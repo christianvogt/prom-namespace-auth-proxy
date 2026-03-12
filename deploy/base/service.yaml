@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: prom-namespace-auth-proxy
+  annotations:
+    # Instructs the OpenShift Service CA Operator to generate a TLS certificate
+    # for this Service and store it in the named Secret.
+    service.beta.openshift.io/serving-cert-secret-name: prom-namespace-auth-proxy-tls
+spec:
+  selector:
+    app: prom-namespace-auth-proxy
+  ports:
+    - name: proxy
+      port: 8443
+      protocol: TCP
+      targetPort: proxy
+    - name: health
+      port: 8080
+      protocol: TCP
+      targetPort: health
